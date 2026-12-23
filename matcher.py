@@ -1,0 +1,69 @@
+"""Usage: python matcher.py cv.txt job.txt"""
+import sys
+from pathlib import Path
+from typing import Literal
+
+from pydantic import BaseModel
+
+from llm import ask_json, run_cli
+
+
+class Requirement(BaseModel):
+    skill: str
+    importance: Literal["must", "nice"]
+
+
+class Requirements(BaseModel):
+    items: list[Requirement]
+
+
+class Evidence(BaseModel):
+    skill: str
+    quote: str  # exact words from the CV, or empty
+
+
+class EvidenceList(BaseModel):
+    items: list[Evidence]
+
+
+def normal(text: str) -> str:
+    return " ".join(text.lower().split())
+
+
+def match(cv: str, job: str) -> dict:
+    needs = ask_json("List the skills and experience this job asks for. Mark each as must or nice.",
+                     job, Requirements).items
+    if not needs:
+        raise ValueError("No requirements were found in that job advert.")
+    wanted = "\n".join(n.skill for n in needs)
+    found = ask_json(
+        "For each skill, copy the exact words from the CV that prove it. Use an empty quote if there is no proof.",
+        f"Skills:\n{wanted}\n\nCV:\n{cv}", EvidenceList).items
+    # A quote counts only if it really is in the CV, so the model cannot invent experience.
+    proof = {normal(e.skill): e.quote.strip() for e in found if e.quote.strip() and normal(e.quote) in normal(cv)}
+
+    weight = {"must": 2, "nice": 1}
+    rows = [{"skill": n.skill, "importance": n.importance, "proof": proof.get(normal(n.skill))} for n in needs]
+    total = sum(weight[r["importance"]] for r in rows)
+    return {"score": round(100 * sum(weight[r["importance"]] for r in rows if r["proof"]) / total), "rows": rows}
+
+
+def report(result: dict) -> str:
+    lines = [f"Match: {result['score']}%"]
+    for title, wanted in (("Proven in your CV", True), ("Missing, or not clear enough", False)):
+        lines.append(f"\n{title}")
+        for r in result["rows"]:
+            if bool(r["proof"]) == wanted:
+                lines.append(f"- {r['skill']} ({r['importance']})" + (f': "{r["proof"]}"' if wanted else ""))
+    return "\n".join(lines)
+
+
+def main():
+    if len(sys.argv) != 3:
+        sys.exit(__doc__)
+    cv, job = (Path(p).read_text(encoding="utf-8") for p in sys.argv[1:])
+    print(report(match(cv, job)))
+
+
+if __name__ == "__main__":
+    run_cli(main)

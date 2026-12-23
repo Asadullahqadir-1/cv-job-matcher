@@ -1,0 +1,4 @@
+# Run once:  ollama create local-ai -f Modelfile
+# On a slow computer, change 4b to 2b.
+FROM qwen3-vl:4b
+PARAMETER num_ctx 16384
