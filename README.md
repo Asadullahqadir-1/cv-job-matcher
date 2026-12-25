@@ -16,8 +16,10 @@ pip install -r requirements.txt
 ## Use it
 
 ```
-python matcher.py cv.txt job.txt
+python matcher.py cv.pdf job.txt
 ```
+
+Each file can be a PDF or plain text.
 
 ## How it works
 
@@ -29,6 +31,6 @@ python matcher.py cv.txt job.txt
 ## Limits
 
 - It is a guide for improving your own CV, not a tool for judging other people.
-- Text files only. Paste a PDF's text into a `.txt` file first.
+- A scanned PDF is a picture with no text in it, so it cannot be read. You get a clear message.
 - The automated tests (`pytest`) use a stand-in for the model. Answer quality with a real model
   has not been measured.

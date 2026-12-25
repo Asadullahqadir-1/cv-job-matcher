@@ -1,9 +1,11 @@
-"""Usage: python matcher.py cv.txt job.txt"""
+"""Usage: python matcher.py cv.pdf job.txt   (each file can be .pdf or plain text)"""
 import sys
 from pathlib import Path
 from typing import Literal
 
 from pydantic import BaseModel
+from pypdf import PdfReader
+from pypdf.errors import PyPdfError
 
 from llm import ask_json, run_cli
 
@@ -58,10 +60,22 @@ def report(result: dict) -> str:
     return "\n".join(lines)
 
 
+def read_text(path: Path) -> str:
+    if path.suffix.lower() != ".pdf":
+        return path.read_text(encoding="utf-8")
+    try:
+        text = "\n".join(page.extract_text() for page in PdfReader(path).pages)
+    except PyPdfError as e:
+        raise ValueError(f"{path.name} could not be read. It may be damaged or locked with a password. ({e})")
+    if not text.strip():
+        raise ValueError(f"{path.name} has no text in it. It is probably a scan, which this tool cannot read.")
+    return text
+
+
 def main():
     if len(sys.argv) != 3:
         sys.exit(__doc__)
-    cv, job = (Path(p).read_text(encoding="utf-8") for p in sys.argv[1:])
+    cv, job = (read_text(Path(p)) for p in sys.argv[1:])
     print(report(match(cv, job)))
 
 

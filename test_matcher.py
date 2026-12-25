@@ -1,5 +1,8 @@
+import pytest
+from pypdf import PdfWriter
+
 import matcher
-from matcher import Evidence, EvidenceList, Requirement, Requirements, match, report
+from matcher import Evidence, EvidenceList, Requirement, Requirements, match, read_text, report
 
 
 def test_score_ignores_invented_evidence(monkeypatch):
@@ -16,3 +19,44 @@ def test_score_ignores_invented_evidence(monkeypatch):
     assert result["score"] == 40  # 2 points out of 5: the Docker quote is not in the CV
     text = report(result)
     assert text.index("Python") < text.index("Missing") < text.index("Docker")
+
+
+def tiny_pdf(text: str) -> bytes:
+    """The smallest useful PDF: one page with one line of text."""
+    stream = f"BT /F1 12 Tf 72 720 Td ({text}) Tj ET".encode()
+    objects = [
+        b"<< /Type /Catalog /Pages 2 0 R >>",
+        b"<< /Type /Pages /Kids [3 0 R] /Count 1 >>",
+        b"<< /Type /Page /Parent 2 0 R /MediaBox [0 0 612 792] /Contents 4 0 R"
+        b" /Resources << /Font << /F1 << /Type /Font /Subtype /Type1 /BaseFont /Helvetica >> >> >> >>",
+        b"<< /Length %d >>\nstream\n%s\nendstream" % (len(stream), stream),
+    ]
+    pdf, offsets = b"%PDF-1.4\n", []
+    for number, body in enumerate(objects, 1):
+        offsets.append(len(pdf))
+        pdf += b"%d 0 obj\n%s\nendobj\n" % (number, body)
+    table = b"".join(b"%010d 00000 n \n" % offset for offset in offsets)
+    return (pdf + b"xref\n0 5\n0000000000 65535 f \n" + table
+            + b"trailer << /Size 5 /Root 1 0 R >>\nstartxref\n%d\n%%%%EOF" % len(pdf))
+
+
+def test_reads_pdf_and_text_files(tmp_path):
+    (tmp_path / "cv.PDF").write_bytes(tiny_pdf("Built REST APIs in Python"))
+    (tmp_path / "job.txt").write_text("Python developer", encoding="utf-8")
+    assert "Built REST APIs in Python" in read_text(tmp_path / "cv.PDF")
+    assert read_text(tmp_path / "job.txt") == "Python developer"
+
+
+def test_unreadable_pdfs_give_a_clear_message(tmp_path):
+    scan, locked, damaged = (tmp_path / name for name in ("scan.pdf", "locked.pdf", "damaged.pdf"))
+    writer = PdfWriter()
+    writer.add_blank_page(200, 200)
+    writer.write(scan)
+    writer.encrypt("secret", algorithm="RC4-128")
+    writer.write(locked)
+    damaged.write_bytes(b"not a pdf")
+    with pytest.raises(ValueError, match="no text"):
+        read_text(scan)
+    for path in (locked, damaged):
+        with pytest.raises(ValueError, match="could not be read"):
+            read_text(path)
