@@ -59,5 +59,11 @@ def run_cli(main) -> None:
         sys.exit("Ollama is not running. Start it and try again.")
     except openai.NotFoundError as e:
         sys.exit(f"A model is missing. See the setup steps in README.md. ({e})")
+    except FileNotFoundError as e:
+        sys.exit(f"Error: {e.filename or e} was not found. Check the name and the folder.")
+    except PermissionError as e:
+        sys.exit(f"Error: {e.filename or e} cannot be opened. If another program such as Excel has it open, close it there first.")
+    except UnicodeDecodeError:
+        sys.exit("Error: that file is not saved as UTF-8 text. In Notepad, choose Save As, then Encoding: UTF-8.")
     except (RuntimeError, ValueError, OSError) as e:
         sys.exit(f"Error: {e}")
