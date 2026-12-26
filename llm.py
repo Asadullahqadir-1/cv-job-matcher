@@ -51,6 +51,10 @@ def embed(texts: list[str]) -> list[list[float]]:
 
 def run_cli(main) -> None:
     """Show the usual problems as one clear line."""
+    # When output goes to a file, Windows uses an old encoding that cannot hold Urdu and many symbols
+    for stream in (sys.stdout, sys.stderr):
+        if hasattr(stream, "reconfigure"):
+            stream.reconfigure(encoding="utf-8", errors="replace")
     try:
         main()
     except KeyboardInterrupt:
