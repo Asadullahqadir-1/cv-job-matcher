@@ -60,3 +60,7 @@ def test_unreadable_pdfs_give_a_clear_message(tmp_path):
     for path in (locked, damaged):
         with pytest.raises(ValueError, match="could not be read"):
             read_text(path)
+
+
+def test_pdf_letters_and_curly_quotes_do_not_hide_proof():
+    assert matcher.normal("Of\ufb01ce  manager \u2013 Asad\u2019s team") == "office manager - asad's team"

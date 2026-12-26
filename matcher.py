@@ -1,5 +1,6 @@
 """Usage: python matcher.py cv.pdf job.txt   (each file can be .pdf or plain text)"""
 import sys
+import unicodedata
 from pathlib import Path
 from typing import Literal
 
@@ -28,8 +29,13 @@ class EvidenceList(BaseModel):
     items: list[Evidence]
 
 
+# CVs often have curly quotes and long dashes, while models usually type the plain ones
+PLAIN = str.maketrans({"\u2018": "'", "\u2019": "'", "\u201c": '"', "\u201d": '"', "\u2013": "-", "\u2014": "-", "\u00ad": None})
+
+
 def normal(text: str) -> str:
-    return " ".join(text.lower().split())
+    # NFKC turns the joined letters that PDFs use, such as one character for "fi", into separate ones
+    return " ".join(unicodedata.normalize("NFKC", text).translate(PLAIN).lower().split())
 
 
 def match(cv: str, job: str) -> dict:
