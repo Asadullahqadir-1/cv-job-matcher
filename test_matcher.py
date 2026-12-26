@@ -103,3 +103,21 @@ def test_the_report_is_saved_but_never_replaces_a_file(tmp_path, monkeypatch):
     assert output.read_text(encoding="utf-8").startswith("Match: 80%")
     with pytest.raises(ValueError, match="already exists"):
         matcher.main()
+
+
+def test_several_cvs_are_judged_by_the_same_list(tmp_path, monkeypatch, capsys):
+    asked = []
+
+    def fake(prompt, text, shape):
+        asked.append(shape)
+        if shape is Requirements:
+            return Requirements(items=[Requirement(skill="Python", importance="must"), Requirement(skill="SQL", importance="nice")])
+        return EvidenceList(items=[Evidence(skill="Python", quote="Python"), Evidence(skill="SQL", quote="SQL")])
+    monkeypatch.setattr(matcher, "ask_json", fake)
+    for name, text in (("job.txt", "job"), ("a.txt", "SQL only"), ("b.txt", "Python and SQL")):
+        (tmp_path / name).write_text(text, encoding="utf-8")
+    monkeypatch.chdir(tmp_path)
+    monkeypatch.setattr("sys.argv", ["matcher.py", "--rank", "job.txt", "a.txt", "b.txt"])
+    matcher.main()
+    assert capsys.readouterr().out.splitlines() == ["100%  b.txt", " 33%  a.txt  (missing: Python)"]
+    assert asked.count(Requirements) == 1

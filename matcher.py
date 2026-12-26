@@ -1,4 +1,5 @@
-"""Usage: python matcher.py cv.pdf job.txt [--save report.txt]   (each file can be .pdf, .docx or plain text)"""
+"""Usage: python matcher.py cv.pdf job.txt [--save report.txt]   (each file can be .pdf, .docx or plain text)
+       python matcher.py --rank job.txt cv1.pdf cv2.pdf ...      compares several CVs for one job"""
 import sys
 import unicodedata
 import zipfile
@@ -52,12 +53,19 @@ def unique(needs: list[Requirement]) -> list[Requirement]:
     return list(found.values())
 
 
-def match(cv: str, job: str) -> dict:
-    needs = ask_json("List the skills and experience this job asks for. Mark each as must or nice.",
-                     job, Requirements).items
-    needs = unique(needs)
+def requirements(job: str) -> list[Requirement]:
+    needs = unique(ask_json("List the skills and experience this job asks for. Mark each as must or nice.",
+                            job, Requirements).items)
     if not needs:
         raise ValueError("No requirements were found in that job advert.")
+    return needs
+
+
+def match(cv: str, job: str) -> dict:
+    return score(cv, requirements(job))
+
+
+def score(cv: str, needs: list[Requirement]) -> dict:
     wanted = "\n".join(n.skill for n in needs)
     found = ask_json(
         "For each skill, copy the exact words from the CV that prove it. Use an empty quote if there is no proof.",
@@ -69,6 +77,12 @@ def match(cv: str, job: str) -> dict:
     rows = [{"skill": n.skill, "importance": n.importance, "proof": proof.get(normal(n.skill))} for n in needs]
     total = sum(weight[r["importance"]] for r in rows)
     return {"score": round(100 * sum(weight[r["importance"]] for r in rows if r["proof"]) / total), "rows": rows}
+
+
+def rank(cvs: dict[str, str], job: str) -> list[tuple[str, dict]]:
+    """Judge every CV by the same list of requirements, best match first."""
+    needs = requirements(job)
+    return sorted(((name, score(cv, needs)) for name, cv in cvs.items()), key=lambda item: -item[1]["score"])
 
 
 def report(result: dict) -> str:
@@ -115,6 +129,12 @@ def read_text(path: Path) -> str:
 
 def main():
     args = sys.argv[1:]
+    if args[:1] == ["--rank"] and len(args) >= 4:
+        job, cvs = read_text(Path(args[1])), {path: read_text(Path(path)) for path in args[2:]}
+        for name, result in rank(cvs, job):
+            missing = [r["skill"] for r in result["rows"] if r["importance"] == "must" and not r["proof"]]
+            print(f"{result['score']:3}%  {name}" + (f"  (missing: {', '.join(missing)})" if missing else ""))
+        return
     if len(args) not in (2, 4) or (len(args) == 4 and args[2] != "--save"):
         sys.exit(__doc__)
     output = Path(args[3]) if len(args) == 4 else None
