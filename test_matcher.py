@@ -126,3 +126,18 @@ def test_several_cvs_are_judged_by_the_same_list(tmp_path, monkeypatch, capsys):
 def test_the_example_files_say_what_the_readme_promises():
     cv, job = (read_text(matcher.Path(matcher.__file__).with_name("example") / name) for name in ("cv.txt", "job.txt"))
     assert "Docker" in job and "Docker" not in cv and "FastAPI" in cv
+
+
+def test_a_folder_of_cvs_and_one_that_cannot_be_read(tmp_path, monkeypatch, capsys):
+    folder = tmp_path / "cvs"
+    folder.mkdir()
+    for name in ("a.txt", "b.txt", "~$b.docx", "photo.jpg"):
+        (folder / name).write_text("Python", encoding="utf-8")
+    (folder / "broken.docx").write_text("not a zip", encoding="utf-8")
+    (tmp_path / "job.txt").write_text("job", encoding="utf-8")
+    seen = {}
+    monkeypatch.setattr(matcher, "rank", lambda cvs, job: seen.update(cvs) or [])
+    monkeypatch.setattr("sys.argv", ["matcher.py", "--rank", str(tmp_path / "job.txt"), str(folder)])
+    matcher.main()
+    assert [matcher.Path(name).name for name in seen] == ["a.txt", "b.txt"]
+    assert "broken.docx" in capsys.readouterr().err

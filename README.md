@@ -20,6 +20,7 @@ python matcher.py example/cv.txt example/job.txt
 python matcher.py cv.pdf job.txt
 python matcher.py cv.pdf job.txt --save report.txt
 python matcher.py --rank job.txt cv1.pdf cv2.pdf cv3.docx
+python matcher.py --rank job.txt cv-folder
 ```
 
 The CV in `example` is invented. It never mentions Docker, so the report should list Docker as missing.

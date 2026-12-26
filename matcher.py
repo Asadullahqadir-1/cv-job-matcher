@@ -1,5 +1,6 @@
 """Usage: python matcher.py cv.pdf job.txt [--save report.txt]   (each file can be .pdf, .docx or plain text)
-       python matcher.py --rank job.txt cv1.pdf cv2.pdf ...      compares several CVs for one job"""
+       python matcher.py --rank job.txt cv1.pdf cv2.pdf ...      compares several CVs for one job
+       python matcher.py --rank job.txt cv-folder                reads every .pdf, .docx and .txt file in the folder"""
 import sys
 import unicodedata
 import zipfile
@@ -127,10 +128,28 @@ def read_text(path: Path) -> str:
     return text
 
 
+def cv_files(names: list[str]) -> list[Path]:
+    """Files as they are, and folders as the CVs inside them."""
+    files = []
+    for path in map(Path, names):
+        inside = sorted(p for p in path.iterdir() if p.suffix.lower() in (".pdf", ".docx", ".txt") and not p.name.startswith(("~", "."))) if path.is_dir() else [path]
+        if not inside:
+            raise ValueError(f"There are no .pdf, .docx or .txt files in {path}.")
+        files += inside
+    return files
+
+
 def main():
     args = sys.argv[1:]
-    if args[:1] == ["--rank"] and len(args) >= 4:
-        job, cvs = read_text(Path(args[1])), {path: read_text(Path(path)) for path in args[2:]}
+    if args[:1] == ["--rank"] and len(args) >= 3:
+        job, cvs = read_text(Path(args[1])), {}
+        for path in cv_files(args[2:]):
+            try:
+                cvs[str(path)] = read_text(path)
+            except (ValueError, OSError) as e:  # one bad file must not stop the others
+                print(f"Skipped {path}: {e}", file=sys.stderr)
+        if not cvs:
+            raise ValueError("None of the CVs could be read.")
         for name, result in rank(cvs, job):
             missing = [r["skill"] for r in result["rows"] if r["importance"] == "must" and not r["proof"]]
             print(f"{result['score']:3}%  {name}" + (f"  (missing: {', '.join(missing)})" if missing else ""))
