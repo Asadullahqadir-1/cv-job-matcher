@@ -53,6 +53,8 @@ def run_cli(main) -> None:
     """Show the usual problems as one clear line."""
     try:
         main()
+    except KeyboardInterrupt:
+        sys.exit("\nStopped.")
     except openai.APITimeoutError:
         sys.exit("The model took too long. Try a smaller one: see Modelfile.")
     except openai.APIConnectionError:

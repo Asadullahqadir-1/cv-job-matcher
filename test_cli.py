@@ -17,3 +17,8 @@ def fail(error):
 def test_file_problems_are_explained(error, message):
     with pytest.raises(SystemExit, match=message):
         llm.run_cli(lambda: fail(error))
+
+
+def test_ctrl_c_stops_without_a_long_error():
+    with pytest.raises(SystemExit, match="Stopped"):
+        llm.run_cli(lambda: fail(KeyboardInterrupt()))
