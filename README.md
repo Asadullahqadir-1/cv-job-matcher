@@ -17,6 +17,7 @@ pip install -r requirements.txt
 
 ```
 python matcher.py cv.pdf job.txt
+python matcher.py cv.pdf job.txt --save report.txt
 ```
 
 Each file can be a PDF, a Word file (`.docx`) or plain text.
