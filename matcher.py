@@ -38,9 +38,20 @@ def normal(text: str) -> str:
     return " ".join(unicodedata.normalize("NFKC", text).translate(PLAIN).lower().split())
 
 
+def unique(needs: list[Requirement]) -> list[Requirement]:
+    """A skill that the advert names twice must not count twice. If either is a must, it is a must."""
+    found: dict[str, Requirement] = {}
+    for need in needs:
+        key = normal(need.skill)
+        if key and (key not in found or need.importance == "must"):
+            found[key] = need
+    return list(found.values())
+
+
 def match(cv: str, job: str) -> dict:
     needs = ask_json("List the skills and experience this job asks for. Mark each as must or nice.",
                      job, Requirements).items
+    needs = unique(needs)
     if not needs:
         raise ValueError("No requirements were found in that job advert.")
     wanted = "\n".join(n.skill for n in needs)

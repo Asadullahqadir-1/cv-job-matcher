@@ -64,3 +64,14 @@ def test_unreadable_pdfs_give_a_clear_message(tmp_path):
 
 def test_pdf_letters_and_curly_quotes_do_not_hide_proof():
     assert matcher.normal("Of\ufb01ce  manager \u2013 Asad\u2019s team") == "office manager - asad's team"
+
+
+def test_a_repeated_skill_counts_once(monkeypatch):
+    replies = iter([
+        Requirements(items=[Requirement(skill="Python", importance="nice"), Requirement(skill="SQL", importance="must"),
+                            Requirement(skill=" python ", importance="must"), Requirement(skill="", importance="must")]),
+        EvidenceList(items=[Evidence(skill="Python", quote="Python")])])
+    monkeypatch.setattr(matcher, "ask_json", lambda *a: next(replies))
+    result = match("Python", "job")
+    assert [(r["skill"].strip(), r["importance"]) for r in result["rows"]] == [("python", "must"), ("SQL", "must")]
+    assert result["score"] == 50
