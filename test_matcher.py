@@ -92,3 +92,14 @@ def test_reads_word_files(tmp_path):
     for name in ("bad.docx", "other.docx"):
         with pytest.raises(ValueError, match="not a Word file"):
             read_text(tmp_path / name)
+
+
+def test_the_report_is_saved_but_never_replaces_a_file(tmp_path, monkeypatch):
+    (tmp_path / "cv.txt").write_text("Python", encoding="utf-8")
+    monkeypatch.setattr(matcher, "match", lambda cv, job: {"score": 80, "rows": []})
+    output = tmp_path / "report.txt"
+    monkeypatch.setattr("sys.argv", ["matcher.py", str(tmp_path / "cv.txt"), str(tmp_path / "cv.txt"), "--save", str(output)])
+    matcher.main()
+    assert output.read_text(encoding="utf-8").startswith("Match: 80%")
+    with pytest.raises(ValueError, match="already exists"):
+        matcher.main()

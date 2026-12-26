@@ -1,4 +1,4 @@
-"""Usage: python matcher.py cv.pdf job.txt   (each file can be .pdf, .docx or plain text)"""
+"""Usage: python matcher.py cv.pdf job.txt [--save report.txt]   (each file can be .pdf, .docx or plain text)"""
 import sys
 import unicodedata
 import zipfile
@@ -114,10 +114,18 @@ def read_text(path: Path) -> str:
 
 
 def main():
-    if len(sys.argv) != 3:
+    args = sys.argv[1:]
+    if len(args) not in (2, 4) or (len(args) == 4 and args[2] != "--save"):
         sys.exit(__doc__)
-    cv, job = (read_text(Path(p)) for p in sys.argv[1:])
-    print(report(match(cv, job)))
+    output = Path(args[3]) if len(args) == 4 else None
+    if output and output.exists():
+        raise ValueError(f"{output} already exists. Choose another name.")
+    cv, job = (read_text(Path(p)) for p in args[:2])
+    text = report(match(cv, job))
+    print(text)
+    if output:
+        output.write_text(text + "\n", encoding="utf-8")
+        print(f"\nSaved to {output}")
 
 
 if __name__ == "__main__":
