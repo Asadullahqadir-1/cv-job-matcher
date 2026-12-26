@@ -19,7 +19,7 @@ pip install -r requirements.txt
 python matcher.py cv.pdf job.txt
 ```
 
-Each file can be a PDF or plain text.
+Each file can be a PDF, a Word file (`.docx`) or plain text.
 
 ## How it works
 

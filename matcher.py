@@ -1,14 +1,18 @@
-"""Usage: python matcher.py cv.pdf job.txt   (each file can be .pdf or plain text)"""
+"""Usage: python matcher.py cv.pdf job.txt   (each file can be .pdf, .docx or plain text)"""
 import sys
 import unicodedata
+import zipfile
 from pathlib import Path
 from typing import Literal
 
+from defusedxml import ElementTree
 from pydantic import BaseModel
 from pypdf import PdfReader
 from pypdf.errors import PyPdfError
 
 from llm import ask_json, run_cli
+
+MAX_XML = 20_000_000  # stops a small file that unpacks into a huge one
 
 
 class Requirement(BaseModel):
@@ -77,7 +81,27 @@ def report(result: dict) -> str:
     return "\n".join(lines)
 
 
+def read_docx(path: Path) -> str:
+    """A .docx file is a zip file, and its text is in word/document.xml."""
+    try:
+        with zipfile.ZipFile(path) as file:
+            if file.getinfo("word/document.xml").file_size > MAX_XML:
+                raise ValueError(f"{path.name} is too large.")
+            root = ElementTree.fromstring(file.read("word/document.xml"))
+    except (zipfile.BadZipFile, KeyError, ElementTree.ParseError):
+        raise ValueError(f"{path.name} is not a Word file that can be read.") from None
+    word = "{http://schemas.openxmlformats.org/wordprocessingml/2006/main}"
+    parts = {word + "tab": " ", word + "br": "\n"}
+    return "\n".join("".join(node.text or "" if node.tag == word + "t" else parts.get(node.tag, "") for node in paragraph.iter())
+                     for paragraph in root.iter(word + "p"))
+
+
 def read_text(path: Path) -> str:
+    if path.suffix.lower() == ".docx":
+        text = read_docx(path)
+        if not text.strip():
+            raise ValueError(f"{path.name} has no text in it.")
+        return text
     if path.suffix.lower() != ".pdf":
         return path.read_text(encoding="utf-8")
     try:

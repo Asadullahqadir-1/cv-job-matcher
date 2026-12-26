@@ -1,3 +1,5 @@
+import zipfile
+
 import pytest
 from pypdf import PdfWriter
 
@@ -75,3 +77,18 @@ def test_a_repeated_skill_counts_once(monkeypatch):
     result = match("Python", "job")
     assert [(r["skill"].strip(), r["importance"]) for r in result["rows"]] == [("python", "must"), ("SQL", "must")]
     assert result["score"] == 50
+
+
+def test_reads_word_files(tmp_path):
+    space = 'xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main"'
+    xml = (f"<w:document {space}><w:body><w:p><w:r><w:t>Asad </w:t></w:r><w:r><w:t>Khan</w:t></w:r></w:p>"
+           "<w:p><w:r><w:t>Python</w:t><w:tab/><w:t>5 years</w:t></w:r></w:p></w:body></w:document>")
+    with zipfile.ZipFile(tmp_path / "cv.docx", "w") as file:
+        file.writestr("word/document.xml", xml)
+    assert read_text(tmp_path / "cv.docx") == "Asad Khan\nPython 5 years"
+    (tmp_path / "bad.docx").write_text("not a zip")
+    with zipfile.ZipFile(tmp_path / "other.docx", "w") as file:
+        file.writestr("notes.txt", "hello")
+    for name in ("bad.docx", "other.docx"):
+        with pytest.raises(ValueError, match="not a Word file"):
+            read_text(tmp_path / name)
