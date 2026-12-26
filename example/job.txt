@@ -1,0 +1,10 @@
+Python Backend Developer
+
+You must have:
+- Experience building REST APIs in Python
+- Good SQL skills
+- Experience with Docker
+
+Nice to have:
+- FastAPI
+- Automated testing

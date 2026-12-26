@@ -121,3 +121,8 @@ def test_several_cvs_are_judged_by_the_same_list(tmp_path, monkeypatch, capsys):
     matcher.main()
     assert capsys.readouterr().out.splitlines() == ["100%  b.txt", " 33%  a.txt  (missing: Python)"]
     assert asked.count(Requirements) == 1
+
+
+def test_the_example_files_say_what_the_readme_promises():
+    cv, job = (read_text(matcher.Path(matcher.__file__).with_name("example") / name) for name in ("cv.txt", "job.txt"))
+    assert "Docker" in job and "Docker" not in cv and "FastAPI" in cv

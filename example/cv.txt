@@ -1,0 +1,14 @@
+Sana Malik
+Junior Python Developer, Lahore
+
+Experience
+Backend intern, Example Software (June 2025 to December 2025)
+- Built REST APIs with FastAPI for an inventory app used by two shops
+- Wrote SQL queries and moved the data from SQLite to PostgreSQL
+- Added 40 automated tests with pytest
+
+Skills
+Python, FastAPI, SQL, PostgreSQL, Git
+
+Education
+BS Computer Science, 2025
