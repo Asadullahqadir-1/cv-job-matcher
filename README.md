@@ -25,7 +25,7 @@ python matcher.py --rank job.txt cv-folder
 
 The CV in `example` is invented. It never mentions Docker, so the report should list Docker as missing.
 
-Each file can be a PDF, a Word file (`.docx`) or plain text.
+Each file can be a PDF, a Word file (`.docx`), an OpenDocument file (`.odt`) or plain text.
 
 ## How it works
 

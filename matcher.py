@@ -1,4 +1,4 @@
-"""Usage: python matcher.py cv.pdf job.txt [--save report.txt]   (each file can be .pdf, .docx or plain text)
+"""Usage: python matcher.py cv.pdf job.txt [--save report.txt]   (each file can be .pdf, .docx, .odt or plain text)
        python matcher.py --rank job.txt cv1.pdf cv2.pdf ...      compares several CVs for one job
        python matcher.py --rank job.txt cv-folder                reads every .pdf, .docx and .txt file in the folder"""
 import sys
@@ -96,15 +96,30 @@ def report(result: dict) -> str:
     return "\n".join(lines)
 
 
-def read_docx(path: Path) -> str:
-    """A .docx file is a zip file, and its text is in word/document.xml."""
+def inside_zip(path: Path, name: str, kind: str):
+    """Both .docx and .odt files are zip files with one XML file that holds the text."""
     try:
         with zipfile.ZipFile(path) as file:
-            if file.getinfo("word/document.xml").file_size > MAX_XML:
+            if file.getinfo(name).file_size > MAX_XML:
                 raise ValueError(f"{path.name} is too large.")
-            root = ElementTree.fromstring(file.read("word/document.xml"))
+            return ElementTree.fromstring(file.read(name))
     except (zipfile.BadZipFile, KeyError, ElementTree.ParseError):
-        raise ValueError(f"{path.name} is not a Word file that can be read.") from None
+        raise ValueError(f"{path.name} is not {kind} file that can be read.") from None
+
+
+def read_odt(path: Path) -> str:
+    root = inside_zip(path, "content.xml", "an OpenDocument")
+    text = "{urn:oasis:names:tc:opendocument:xmlns:text:1.0}"
+
+    def words(node) -> str:
+        """LibreOffice writes extra spaces, tabs and line breaks as tags."""
+        gap = {text + "s": " ", text + "tab": " ", text + "line-break": "\n"}.get(node.tag, "")
+        return gap + (node.text or "") + "".join(words(child) + (child.tail or "") for child in node)
+    return "\n".join(words(node) for node in root.iter() if node.tag in (text + "p", text + "h"))
+
+
+def read_docx(path: Path) -> str:
+    root = inside_zip(path, "word/document.xml", "a Word")
     word = "{http://schemas.openxmlformats.org/wordprocessingml/2006/main}"
     parts = {word + "tab": " ", word + "br": "\n"}
     return "\n".join("".join(node.text or "" if node.tag == word + "t" else parts.get(node.tag, "") for node in paragraph.iter())
@@ -112,8 +127,8 @@ def read_docx(path: Path) -> str:
 
 
 def read_text(path: Path) -> str:
-    if path.suffix.lower() == ".docx":
-        text = read_docx(path)
+    if path.suffix.lower() in (".docx", ".odt"):
+        text = read_docx(path) if path.suffix.lower() == ".docx" else read_odt(path)
         if not text.strip():
             raise ValueError(f"{path.name} has no text in it.")
         return text

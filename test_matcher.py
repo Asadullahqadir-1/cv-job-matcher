@@ -141,3 +141,15 @@ def test_a_folder_of_cvs_and_one_that_cannot_be_read(tmp_path, monkeypatch, caps
     matcher.main()
     assert [matcher.Path(name).name for name in seen] == ["a.txt", "b.txt"]
     assert "broken.docx" in capsys.readouterr().err
+
+
+def test_an_opendocument_file_is_read(tmp_path):
+    xml = ('<office:document-content xmlns:office="urn:oasis:names:tc:opendocument:xmlns:office:1.0" '
+           'xmlns:text="urn:oasis:names:tc:opendocument:xmlns:text:1.0"><text:h>Skills</text:h>'
+           '<text:p>Python<text:tab/><text:span>and</text:span> SQL</text:p></office:document-content>')
+    with zipfile.ZipFile(tmp_path / "cv.odt", "w") as file:
+        file.writestr("content.xml", xml)
+    assert read_text(tmp_path / "cv.odt") == "Skills\nPython and SQL"
+    (tmp_path / "bad.odt").write_text("no")
+    with pytest.raises(ValueError, match="not an OpenDocument file"):
+        read_text(tmp_path / "bad.odt")
