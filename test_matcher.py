@@ -159,3 +159,9 @@ def test_every_kind_of_cv_in_a_folder_is_found(tmp_path):
     for name in ("a.odt", "b.md", "c.PDF", "photo.jpg", "~$d.docx"):
         (tmp_path / name).write_text("x")
     assert [p.name for p in matcher.cv_files([str(tmp_path)])] == ["a.odt", "b.md", "c.PDF"]
+
+
+def test_a_saved_web_page_is_read_as_text(tmp_path):
+    (tmp_path / "job.html").write_text("<head><title>Jobs</title></head><script>var x = 1</script><nav>Menu</nav>"
+                                       "<h1>Data&nbsp;analyst</h1><ul><li>Python &amp; <b>SQL</b></li><li>English</li></ul>", encoding="utf-8")
+    assert read_text(tmp_path / "job.html") == "Data analyst\nPython & SQL\nEnglish"

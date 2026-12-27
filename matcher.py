@@ -1,6 +1,8 @@
 """Usage: python matcher.py cv.pdf job.txt [--save report.txt]   (each file can be .pdf, .docx, .odt or plain text)
        python matcher.py --rank job.txt cv1.pdf cv2.pdf ...      compares several CVs for one job
        python matcher.py --rank job.txt cv-folder                reads every CV in the folder: .pdf, .docx, .odt, .md and .txt"""
+import html
+import re
 import sys
 import unicodedata
 import zipfile
@@ -127,12 +129,22 @@ def read_docx(path: Path) -> str:
                      for paragraph in root.iter(word + "p"))
 
 
+def read_html(page: str) -> str:
+    """The words of a saved web page, one line for each paragraph or list item."""
+    page = re.sub(r"(?is)<(script|style|head|nav|footer)\b.*?</\1\s*>|<!--.*?-->", " ", page)
+    page = re.sub(r"(?i)<(?:br|/p|/li|/h\d|/div|/tr)\b[^>]*>", "\n", page)
+    lines = html.unescape(re.sub(r"<[^>]+>", " ", page)).splitlines()
+    return "\n".join(" ".join(line.split()) for line in lines if line.strip())
+
+
 def read_text(path: Path) -> str:
     if path.suffix.lower() in (".docx", ".odt"):
         text = read_docx(path) if path.suffix.lower() == ".docx" else read_odt(path)
         if not text.strip():
             raise ValueError(f"{path.name} has no text in it.")
         return text
+    if path.suffix.lower() in (".html", ".htm"):
+        return read_html(path.read_text(encoding="utf-8", errors="replace"))
     if path.suffix.lower() != ".pdf":
         return path.read_text(encoding="utf-8")
     try:
