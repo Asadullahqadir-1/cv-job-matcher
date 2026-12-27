@@ -91,6 +91,10 @@ def rank(cvs: dict[str, str], job: str) -> list[tuple[str, dict]]:
 
 def report(result: dict) -> str:
     lines = [f"Match: {result['score']}%"]
+    for importance, name in (("must", "must-haves"), ("nice", "nice-to-haves")):
+        wanted = [r for r in result["rows"] if r["importance"] == importance]
+        if wanted:
+            lines.append(f"{sum(bool(r['proof']) for r in wanted)} of {len(wanted)} {name} proven")
     for title, wanted in (("Proven in your CV", True), ("Missing, or not clear enough", False)):
         lines.append(f"\n{title}")
         for r in result["rows"]:

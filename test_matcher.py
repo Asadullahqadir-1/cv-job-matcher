@@ -165,3 +165,8 @@ def test_a_saved_web_page_is_read_as_text(tmp_path):
     (tmp_path / "job.html").write_text("<head><title>Jobs</title></head><script>var x = 1</script><nav>Menu</nav>"
                                        "<h1>Data&nbsp;analyst</h1><ul><li>Python &amp; <b>SQL</b></li><li>English</li></ul>", encoding="utf-8")
     assert read_text(tmp_path / "job.html") == "Data analyst\nPython & SQL\nEnglish"
+
+
+def test_must_haves_are_counted_separately():
+    rows = [{"skill": s, "importance": i, "proof": p} for s, i, p in (("Python", "must", "x"), ("Docker", "must", None), ("Urdu", "nice", "y"))]
+    assert report({"score": 60, "rows": rows}).splitlines()[1:3] == ["1 of 2 must-haves proven", "1 of 1 nice-to-haves proven"]
