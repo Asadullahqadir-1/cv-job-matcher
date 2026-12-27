@@ -32,6 +32,7 @@ A job advert can also be a web page that you saved (`.html`).
 
 1. The model lists what the job asks for, and marks each item as must-have or nice-to-have.
 2. For each item it copies the words in your CV that prove it.
+   Email addresses, links and phone numbers are hidden from the model first.
 3. Code checks that each quote really is in the CV. Invented experience is thrown away.
 4. The score is worked out in code: must-haves count double.
 

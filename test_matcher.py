@@ -170,3 +170,12 @@ def test_a_saved_web_page_is_read_as_text(tmp_path):
 def test_must_haves_are_counted_separately():
     rows = [{"skill": s, "importance": i, "proof": p} for s, i, p in (("Python", "must", "x"), ("Docker", "must", None), ("Urdu", "nice", "y"))]
     assert report({"score": 60, "rows": rows}).splitlines()[1:3] == ["1 of 2 must-haves proven", "1 of 1 nice-to-haves proven"]
+
+
+def test_the_model_does_not_see_contact_details(monkeypatch):
+    cv = "Hina, hina.k@mail.example.com, +92 (300) 123-4567, linkedin.com/in/hina\nTeacher 2019-2024, 12 years, 1,200 pupils"
+    assert matcher.without_contacts(cv) == "Hina, [email], [phone], [link]\nTeacher 2019-2024, 12 years, 1,200 pupils"
+    seen = []
+    monkeypatch.setattr(matcher, "ask_json", lambda system, text, shape: seen.append(text) or EvidenceList(items=[]))
+    matcher.score(cv, [Requirement(skill="Teaching", importance="must")])
+    assert "mail.example" not in seen[0] and "Teacher" in seen[0]
