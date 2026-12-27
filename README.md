@@ -13,6 +13,9 @@ ollama create local-ai -f Modelfile
 pip install -r requirements.txt
 ```
 
+If your computer is slow, set the environment variable `OLLAMA_TIMEOUT` to the number of seconds to wait
+for a reply. Without it, that is 300.
+
 ## Use it
 
 ```
