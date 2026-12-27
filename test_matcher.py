@@ -153,3 +153,9 @@ def test_an_opendocument_file_is_read(tmp_path):
     (tmp_path / "bad.odt").write_text("no")
     with pytest.raises(ValueError, match="not an OpenDocument file"):
         read_text(tmp_path / "bad.odt")
+
+
+def test_every_kind_of_cv_in_a_folder_is_found(tmp_path):
+    for name in ("a.odt", "b.md", "c.PDF", "photo.jpg", "~$d.docx"):
+        (tmp_path / name).write_text("x")
+    assert [p.name for p in matcher.cv_files([str(tmp_path)])] == ["a.odt", "b.md", "c.PDF"]

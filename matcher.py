@@ -1,6 +1,6 @@
 """Usage: python matcher.py cv.pdf job.txt [--save report.txt]   (each file can be .pdf, .docx, .odt or plain text)
        python matcher.py --rank job.txt cv1.pdf cv2.pdf ...      compares several CVs for one job
-       python matcher.py --rank job.txt cv-folder                reads every .pdf, .docx and .txt file in the folder"""
+       python matcher.py --rank job.txt cv-folder                reads every CV in the folder: .pdf, .docx, .odt, .md and .txt"""
 import sys
 import unicodedata
 import zipfile
@@ -14,6 +14,7 @@ from pypdf.errors import PyPdfError
 
 from llm import ask_json, run_cli
 
+CV_TYPES = (".pdf", ".docx", ".odt", ".md", ".txt")
 MAX_XML = 20_000_000  # stops a small file that unpacks into a huge one
 
 
@@ -147,9 +148,9 @@ def cv_files(names: list[str]) -> list[Path]:
     """Files as they are, and folders as the CVs inside them."""
     files = []
     for path in map(Path, names):
-        inside = sorted(p for p in path.iterdir() if p.suffix.lower() in (".pdf", ".docx", ".txt") and not p.name.startswith(("~", "."))) if path.is_dir() else [path]
+        inside = sorted(p for p in path.iterdir() if p.suffix.lower() in CV_TYPES and not p.name.startswith(("~", "."))) if path.is_dir() else [path]
         if not inside:
-            raise ValueError(f"There are no .pdf, .docx or .txt files in {path}.")
+            raise ValueError(f"There are no CVs in {path}. Their names must end in {', '.join(CV_TYPES)}.")
         files += inside
     return files
 
