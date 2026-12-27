@@ -179,3 +179,13 @@ def test_the_model_does_not_see_contact_details(monkeypatch):
     monkeypatch.setattr(matcher, "ask_json", lambda system, text, shape: seen.append(text) or EvidenceList(items=[]))
     matcher.score(cv, [Requirement(skill="Teaching", importance="must")])
     assert "mail.example" not in seen[0] and "Teacher" in seen[0]
+
+
+def test_only_missing_skills_are_listed(tmp_path, monkeypatch, capsys):
+    for name in ("cv.txt", "job.txt"):
+        (tmp_path / name).write_text("text")
+    rows = [{"skill": s, "importance": i, "proof": p} for s, i, p in (("Urdu", "nice", None), ("Python", "must", "x"), ("Docker", "must", None))]
+    monkeypatch.setattr(matcher, "match", lambda cv, job: {"score": 40, "rows": rows})
+    monkeypatch.setattr("sys.argv", ["matcher.py", str(tmp_path / "cv.txt"), str(tmp_path / "job.txt"), "--missing"])
+    matcher.main()
+    assert capsys.readouterr().out == "must  Docker\nnice  Urdu\n"

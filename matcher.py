@@ -1,4 +1,5 @@
 """Usage: python matcher.py cv.pdf job.txt [--save report.txt]   (each file can be .pdf, .docx, .odt or plain text)
+       python matcher.py cv.pdf job.txt --missing                lists only what the CV does not show
        python matcher.py --rank job.txt cv1.pdf cv2.pdf ...      compares several CVs for one job
        python matcher.py --rank job.txt cv-folder                reads every CV in the folder: .pdf, .docx, .odt, .md and .txt"""
 import html
@@ -192,6 +193,13 @@ def main():
         for name, result in rank(cvs, job):
             missing = [r["skill"] for r in result["rows"] if r["importance"] == "must" and not r["proof"]]
             print(f"{result['score']:3}%  {name}" + (f"  (missing: {', '.join(missing)})" if missing else ""))
+        return
+    if len(args) == 3 and args[2] == "--missing":
+        rows = [r for r in match(*(read_text(Path(p)) for p in args[:2]))["rows"] if not r["proof"]]
+        for row in sorted(rows, key=lambda r: r["importance"] != "must"):
+            print(f"{row['importance']:4}  {row['skill']}")
+        if not rows:
+            print("Nothing is missing.")
         return
     if len(args) not in (2, 4) or (len(args) == 4 and args[2] != "--save"):
         sys.exit(__doc__)

@@ -18,6 +18,7 @@ pip install -r requirements.txt
 ```
 python matcher.py example/cv.txt example/job.txt
 python matcher.py cv.pdf job.txt
+python matcher.py cv.pdf job.txt --missing           # only what your CV does not show
 python matcher.py cv.pdf job.txt --save report.txt
 python matcher.py --rank job.txt cv1.pdf cv2.pdf cv3.docx
 python matcher.py --rank job.txt cv-folder
