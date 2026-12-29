@@ -195,3 +195,8 @@ def test_part_of_a_word_is_not_proof():
     assert not matcher.quoted("Java", "Five years of JavaScript")
     assert not matcher.quoted("C", "I write C++ and C#")
     assert matcher.quoted("Java", "Java, Python") and matcher.quoted("C++", "I write C++.")
+
+
+def test_phone_numbers_with_dots_are_hidden_but_dates_stay():
+    assert matcher.without_contacts("Call +92.300.1234567 now") == "Call [phone] now"
+    assert matcher.without_contacts("01.02.2019 - 03.04.2020") == "01.02.2019 - 03.04.2020"

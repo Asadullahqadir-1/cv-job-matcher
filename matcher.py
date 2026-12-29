@@ -74,6 +74,7 @@ def without_contacts(cv: str) -> str:
     """Contact details say nothing about skills, so the model does not need to see them. Years such as 2019-2024 stay."""
     cv = re.sub(r"[\w.+-]+@[\w-]+(?:\.[\w-]+)+", "[email]", cv)
     cv = re.sub(r"(?i)\b(?:https?://|www\.|linkedin\.com/)\S+", "[link]", cv)
+    cv = re.sub(r"(?<!\w)\+\d(?:[. ()-]*\d){9,14}(?!\w)", "[phone]", cv)  # only after a +, because dates have dots too
     return re.sub(r"(?<![\w])\+?\(?\d(?:[ ()-]*\d){9,14}(?!\w)", "[phone]", cv)
 
 
