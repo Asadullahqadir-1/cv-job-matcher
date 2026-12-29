@@ -200,3 +200,13 @@ def test_part_of_a_word_is_not_proof():
 def test_phone_numbers_with_dots_are_hidden_but_dates_stay():
     assert matcher.without_contacts("Call +92.300.1234567 now") == "Call [phone] now"
     assert matcher.without_contacts("01.02.2019 - 03.04.2020") == "01.02.2019 - 03.04.2020"
+
+
+def test_json(tmp_path, monkeypatch, capsys):
+    import json
+    for name in ("cv.txt", "job.txt"):
+        (tmp_path / name).write_text("Python", encoding="utf-8")
+    monkeypatch.setattr(matcher, "match", lambda cv, job: {"score": 100, "rows": [{"skill": "Python", "proof": cv}]})
+    monkeypatch.setattr("sys.argv", ["matcher.py", str(tmp_path / "cv.txt"), str(tmp_path / "job.txt"), "--json"])
+    matcher.main()
+    assert json.loads(capsys.readouterr().out)["rows"][0]["proof"] == "Python"
