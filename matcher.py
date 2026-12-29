@@ -77,13 +77,18 @@ def without_contacts(cv: str) -> str:
     return re.sub(r"(?<![\w])\+?\(?\d(?:[ ()-]*\d){9,14}(?!\w)", "[phone]", cv)
 
 
+def quoted(quote: str, cv: str) -> bool:
+    """Whole words only, so that "Java" is not proven by "JavaScript", or "C" by "C++"."""
+    return re.search(rf"(?<!\w){re.escape(normal(quote))}(?!\w|\+\+|#)", normal(cv)) is not None
+
+
 def score(cv: str, needs: list[Requirement]) -> dict:
     wanted = "\n".join(n.skill for n in needs)
     found = ask_json(
         "For each skill, copy the exact words from the CV that prove it. Use an empty quote if there is no proof.",
         f"Skills:\n{wanted}\n\nCV:\n{without_contacts(cv)}", EvidenceList).items
     # A quote counts only if it really is in the CV, so the model cannot invent experience.
-    proof = {normal(e.skill): e.quote.strip() for e in found if e.quote.strip() and normal(e.quote) in normal(cv)}
+    proof = {normal(e.skill): e.quote.strip() for e in found if e.quote.strip() and quoted(e.quote, cv)}
 
     weight = {"must": 2, "nice": 1}
     rows = [{"skill": n.skill, "importance": n.importance, "proof": proof.get(normal(n.skill))} for n in needs]

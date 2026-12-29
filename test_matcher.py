@@ -189,3 +189,9 @@ def test_only_missing_skills_are_listed(tmp_path, monkeypatch, capsys):
     monkeypatch.setattr("sys.argv", ["matcher.py", str(tmp_path / "cv.txt"), str(tmp_path / "job.txt"), "--missing"])
     matcher.main()
     assert capsys.readouterr().out == "must  Docker\nnice  Urdu\n"
+
+
+def test_part_of_a_word_is_not_proof():
+    assert not matcher.quoted("Java", "Five years of JavaScript")
+    assert not matcher.quoted("C", "I write C++ and C#")
+    assert matcher.quoted("Java", "Java, Python") and matcher.quoted("C++", "I write C++.")
